@@ -1,4 +1,12 @@
-"""Thermodynamic and transport models for gases."""
+"""Thermodynamic and transport models for gases.
+
+Modules:
+    - thermo: gas models (PerfectGas, ParkAir, EquilibriumAir)
+    - transport: viscosity laws (Sutherland and its low-temperature
+      variants, Keyes, PowerLaw)
+    - registry: gas name -> (thermo model, transport model), get_gas()
+    - constants: gas constants of air (U.S. Standard Atmosphere, 1976)
+"""
 
 from importlib.metadata import PackageNotFoundError, version
 
