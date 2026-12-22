@@ -258,8 +258,13 @@ class EquilibriumAir:
             As molecules dissociate, the average molecular weight decreases,
             so the effective gas constant increases.
 
-            - Z = 1.0 for undissociated air (T < 2000 K)
-            - Z -> 2.0 for fully dissociated air (T > 8000 K)
+            - Z = 1.0 below 800 K (no dissociation); from 800 K, the curve
+              fit, which starts at Z = 1.0186 (a step at 800 K) and gives
+              Z = 1.057 at 1500 K and 1.28 at 8000 K at 1 atm
+            - above 2731.5 K, Z depends on pressure: lower pressure, more
+              dissociation, higher Z
+            - Z is clamped to [1, 2]: at 1 atm it stays below 2 up to
+              15000 K; at 1e-4 atm it reaches 2 near 8200 K
         """
         z = _compute_z(temp, pres)
         return z * R_AIR_COLD

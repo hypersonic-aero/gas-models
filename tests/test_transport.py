@@ -6,6 +6,7 @@ tests for transport models (viscosity laws)
 # load necessary modules
 # --------------------------------------------------
 
+import dataclasses
 import math
 
 import pytest
@@ -632,3 +633,18 @@ def test_sutherland_air_transport_spec_schema() -> None:
             "S": 110.4,
         },
     }
+
+
+@pytest.mark.parametrize("model_type", available_transport_models())
+def test_transport_spec_parameters_are_model_fields(model_type: str) -> None:
+    """a transport spec holds every constructor field of its model, and nothing else"""
+
+    # a spec rebuilds the model through its constructor, so the spec's
+    # parameter names and the dataclass fields must be the same set: a
+    # coefficient kept as a field would be a constructor argument that the
+    # spec never writes
+    model = get_transport_model(model_type)
+    field_names = {field.name for field in dataclasses.fields(model)}
+    spec_names = set(transport_model_to_spec(model).parameters)
+
+    assert spec_names == field_names

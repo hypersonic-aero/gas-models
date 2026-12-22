@@ -41,6 +41,14 @@ R_N2 = 296.8
 # R_universal / M_O2
 R_O2 = 259.8
 
+# Mole fractions (fixed for air)
+
+# mole fraction of N2 in air [-]
+X_N2 = 0.79
+
+# mole fraction of O2 in air [-]
+X_O2 = 0.21
+
 # the gas constant of air, R_AIR (imported above), is R*/M0 of the U.S.
 # Standard Atmosphere, 1976, the value of PerfectGas.air(): with vibration
 # frozen (low temperature) the model reduces to that perfect gas
@@ -111,10 +119,6 @@ class ParkAir:
     # attributes
     # --------------------------------------------------
     name: str = "park_air"
-
-    # Mole fractions (fixed for air)
-    _y_n2: float = 0.79
-    _y_o2: float = 0.21
 
     # --------------------------------------------------
     # class method for standard air
@@ -192,7 +196,7 @@ class ParkAir:
 
         # Convert to air basis using mole fractions and molecular weights
         # For simplicity, use mole-fraction weighted average (approximate)
-        cv_vib = self._y_n2 * cv_vib_n2 * (R_AIR / R_N2) + self._y_o2 * cv_vib_o2 * (R_AIR / R_O2)
+        cv_vib = X_N2 * cv_vib_n2 * (R_AIR / R_N2) + X_O2 * cv_vib_o2 * (R_AIR / R_O2)
 
         return cv_trans_rot + cv_vib
 

@@ -9,6 +9,42 @@ import math
 from dataclasses import dataclass
 from typing import ClassVar
 
+# --------------------------------------------------
+# constants
+# --------------------------------------------------
+# blending polynomial coefficients of SutherlandBlended
+#
+# mu = _BLEND_VISC0 * (_BLEND_A1 * t**7 + _BLEND_A2 * t**6 + ... + _BLEND_A7 * t + _BLEND_A8)
+# with t = T / S: a degree-7 polynomial, so 8 coefficients
+# (fixed numbers for c1 = 1.458e-6 and S = 110.4, see SutherlandBlended)
+
+# viscosity scale of the polynomial [Pa s]
+_BLEND_VISC0 = 7.659704848e-6
+
+# coefficient of t**7 [-]
+_BLEND_A1 = -4.479148053679334e1
+
+# coefficient of t**6 [-]
+_BLEND_A2 = 3.195188079744342e2
+
+# coefficient of t**5 [-]
+_BLEND_A3 = -9.716235566382709e2
+
+# coefficient of t**4 [-]
+_BLEND_A4 = 1.632645086771892e3
+
+# coefficient of t**3 [-]
+_BLEND_A5 = -1.637375578884298e3
+
+# coefficient of t**2 [-]
+_BLEND_A6 = 9.802775658900685e2
+
+# coefficient of t [-]
+_BLEND_A7 = -3.234667180557399e2
+
+# constant term [-]
+_BLEND_A8 = 4.58157988617632e1
+
 
 # --------------------------------------------------
 # Sutherland: standard Sutherland viscosity law
@@ -302,22 +338,6 @@ class SutherlandBlended:
     model_type: ClassVar[str] = "sutherland_blended"
 
     # --------------------------------------------------
-    # blending polynomial coefficients
-    #
-    # mu = _visc0 * (_a1 * t**7 + _a2 * t**6 + ... + _a7 * t + _a8)
-    # with t = T / S: a degree-7 polynomial, so 8 coefficients
-    # --------------------------------------------------
-    _visc0: float = 7.659704848e-6
-    _a1: float = -4.479148053679334e1
-    _a2: float = 3.195188079744342e2
-    _a3: float = -9.716235566382709e2
-    _a4: float = 1.632645086771892e3
-    _a5: float = -1.637375578884298e3
-    _a6: float = 9.802775658900685e2
-    _a7: float = -3.234667180557399e2
-    _a8: float = 4.58157988617632e1
-
-    # --------------------------------------------------
     # default c2 from the tangent line
     # --------------------------------------------------
     def __post_init__(self) -> None:
@@ -377,16 +397,16 @@ class SutherlandBlended:
             # Polynomial blend
             t_norm = temp / self.S
             visc = (
-                self._a1 * t_norm**7
-                + self._a2 * t_norm**6
-                + self._a3 * t_norm**5
-                + self._a4 * t_norm**4
-                + self._a5 * t_norm**3
-                + self._a6 * t_norm**2
-                + self._a7 * t_norm
-                + self._a8
+                _BLEND_A1 * t_norm**7
+                + _BLEND_A2 * t_norm**6
+                + _BLEND_A3 * t_norm**5
+                + _BLEND_A4 * t_norm**4
+                + _BLEND_A5 * t_norm**3
+                + _BLEND_A6 * t_norm**2
+                + _BLEND_A7 * t_norm
+                + _BLEND_A8
             )
-            mu = visc * self._visc0
+            mu = visc * _BLEND_VISC0
         else:
             # Linear
             mu = self.c2 * temp
@@ -419,15 +439,15 @@ class SutherlandBlended:
             # Polynomial blend derivative
             t_norm = temp / self.S
             dvisc_dt_norm = (
-                7 * self._a1 * t_norm**6
-                + 6 * self._a2 * t_norm**5
-                + 5 * self._a3 * t_norm**4
-                + 4 * self._a4 * t_norm**3
-                + 3 * self._a5 * t_norm**2
-                + 2 * self._a6 * t_norm
-                + self._a7
+                7 * _BLEND_A1 * t_norm**6
+                + 6 * _BLEND_A2 * t_norm**5
+                + 5 * _BLEND_A3 * t_norm**4
+                + 4 * _BLEND_A4 * t_norm**3
+                + 3 * _BLEND_A5 * t_norm**2
+                + 2 * _BLEND_A6 * t_norm
+                + _BLEND_A7
             )
-            dmudt = dvisc_dt_norm * self._visc0 / self.S
+            dmudt = dvisc_dt_norm * _BLEND_VISC0 / self.S
         else:
             # Linear
             dmudt = self.c2

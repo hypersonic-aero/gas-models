@@ -62,7 +62,8 @@ def get_gas(name: str) -> tuple[PerfectGas, Sutherland]:
         available = list(_GAS_PRESETS) + list(_ALIASES)
         raise ValueError(f"Unknown gas '{name}'. Available: {sorted(available)}")
 
-    # return a fresh copy of the preset pair
+    # return the stored preset pair itself, not a copy: the models are frozen
+    # dataclasses, so every caller can share the same instances
     return _GAS_PRESETS[key]
 
 
