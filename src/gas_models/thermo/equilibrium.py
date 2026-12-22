@@ -36,9 +36,15 @@ from gas_models.constants import R_AIR
 # Reference values for air
 # (undissociated air has R*/M0 of the U.S. Standard Atmosphere, 1976, the
 # value of PerfectGas.air(), so both models agree where Z = 1)
-R_AIR_COLD = R_AIR  # Specific gas constant for undissociated air [J/(kg K)]
-P_REF = 101325.0  # Reference pressure [Pa] (1 atm)
-T_REF = 273.15  # Reference temperature [K]
+
+# Specific gas constant for undissociated air [J/(kg K)]
+R_AIR_COLD = R_AIR
+
+# Reference pressure [Pa] (1 atm)
+P_REF = 101325.0
+
+# Reference temperature [K]
+T_REF = 273.15
 
 # Tannehill curve fit coefficients for compressibility Z
 # Z = sum(a_i * theta^i) where theta = log10(T/T_ref)
@@ -97,29 +103,31 @@ def _compute_z(temp: float, pres: float) -> float:
 
     # Below 800 K, no dissociation
     if temp < 800:
-        return 1.0
-
-    # Normalized temperature for curve fit
-    theta = math.log10(temp / T_REF)
-
-    # Base Z at reference pressure (1 atm)
-    z_ref = 0.0
-    for i, coeff in enumerate(_Z_COEFFS_1ATM):
-        z_ref += coeff * (theta**i)
-
-    # Pressure correction: lower pressure -> more dissociation -> higher Z
-    # This is a simplified model; full treatment requires 2D fits
-    if pres > 0:
-        p_ratio = pres / P_REF
-        # At lower pressure, equilibrium shifts toward dissociation
-        pressure_factor = p_ratio ** (-_PRESSURE_EXPONENT * max(0, theta - 1.0))
-        z = z_ref * pressure_factor
+        z = 1.0
     else:
-        z = z_ref
+        # Normalized temperature for curve fit
+        theta = math.log10(temp / T_REF)
 
-    # Clamp to physical range [1, 2]
-    # Z = 1 for undissociated, Z -> 2 for fully dissociated diatomic
-    return max(1.0, min(2.0, z))
+        # Base Z at reference pressure (1 atm)
+        z_ref = 0.0
+        for i, coeff in enumerate(_Z_COEFFS_1ATM):
+            z_ref += coeff * (theta**i)
+
+        # Pressure correction: lower pressure -> more dissociation -> higher Z
+        # This is a simplified model; full treatment requires 2D fits
+        if pres > 0:
+            p_ratio = pres / P_REF
+            # At lower pressure, equilibrium shifts toward dissociation
+            pressure_factor = p_ratio ** (-_PRESSURE_EXPONENT * max(0, theta - 1.0))
+            z = z_ref * pressure_factor
+        else:
+            z = z_ref
+
+        # Clamp to physical range [1, 2]
+        # Z = 1 for undissociated, Z -> 2 for fully dissociated diatomic
+        z = max(1.0, min(2.0, z))
+
+    return z
 
 
 def _compute_cp_normalized(temp: float, pres: float) -> float:
@@ -141,31 +149,34 @@ def _compute_cp_normalized(temp: float, pres: float) -> float:
 
     # Below 500 K, use perfect gas value
     if temp < 500:
-        return 3.5  # = 7/2 for diatomic
+        # = 7/2 for diatomic
+        cp_norm = 3.5
+    else:
+        # Normalized temperature for curve fit
+        theta = math.log10(temp / T_REF)
 
-    # Normalized temperature for curve fit
-    theta = math.log10(temp / T_REF)
+        # Base cp at reference pressure
+        cp_norm = 0.0
+        for i, coeff in enumerate(_CP_COEFFS_1ATM):
+            cp_norm += coeff * (theta**i)
 
-    # Base cp at reference pressure
-    cp_norm = 0.0
-    for i, coeff in enumerate(_CP_COEFFS_1ATM):
-        cp_norm += coeff * (theta**i)
+        # Pressure correction (cp peaks are higher at lower pressure)
+        if pres > 0 and temp > 1500:
+            p_ratio = pres / P_REF
+            pressure_factor = 1.0 + 0.1 * (1.0 - p_ratio) * max(0, theta - 1.2)
+            cp_norm *= max(0.8, min(1.5, pressure_factor))
 
-    # Pressure correction (cp peaks are higher at lower pressure)
-    if pres > 0 and temp > 1500:
-        p_ratio = pres / P_REF
-        pressure_factor = 1.0 + 0.1 * (1.0 - p_ratio) * max(0, theta - 1.2)
-        cp_norm *= max(0.8, min(1.5, pressure_factor))
+        # Clamp to physical range
+        # cp/R ranges from 3.5 (frozen diatomic) to ~10+ during dissociation
+        cp_norm = max(3.5, min(12.0, cp_norm))
 
-    # Clamp to physical range
-    # cp/R ranges from 3.5 (frozen diatomic) to ~10+ during dissociation
-    return max(3.5, min(12.0, cp_norm))
+    return cp_norm
 
 
 # --------------------------------------------------
 # EquilibriumAir: equilibrium air model
 # --------------------------------------------------
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class EquilibriumAir:
     """
     Equilibrium air model with dissociation effects.
@@ -302,6 +313,9 @@ class EquilibriumAir:
         Returns:
             Specific heat ratio cp/cv [-]
 
+        Raises:
+            ValueError: If temp is not positive, or if cv is not positive.
+
         Notes:
             gamma decreases significantly during dissociation:
             - ~1.4 at low temp (frozen)
@@ -312,10 +326,16 @@ class EquilibriumAir:
         cv_val = self.cv(temp, pres)
 
         # Protect against numerical issues
+        # (the fits are clamped to cp/R_air >= 3.5 and Z <= 2, so cv >= 1.5 R_air;
+        # a cv that is not positive means a fit was changed, and cp/cv would be
+        # meaningless)
         if cv_val <= 0:
-            return 1.4
+            raise ValueError(
+                f"cv must be positive, got {cv_val} J/(kg K) at {temp} K and {pres} Pa"
+            )
 
-        return cp_val / cv_val
+        gamma_val = cp_val / cv_val
+        return gamma_val
 
     # speed of sound
     def sound_speed(self, temp: float) -> float:

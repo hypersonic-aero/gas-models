@@ -13,7 +13,7 @@ from typing import ClassVar
 # --------------------------------------------------
 # Sutherland: standard Sutherland viscosity law
 # --------------------------------------------------
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Sutherland:
     """
     Standard Sutherland viscosity law for temperature-dependent dynamic viscosity.
@@ -105,7 +105,7 @@ class Sutherland:
 # --------------------------------------------------
 # SutherlandLowTemp: Sutherland with low-temperature correction
 # --------------------------------------------------
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class SutherlandLowTemp:
     """
     Sutherland's law with low-temperature correction.
@@ -258,7 +258,7 @@ class SutherlandLowTemp:
 # --------------------------------------------------
 # SutherlandBlended: Sutherland with polynomial blending
 # --------------------------------------------------
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class SutherlandBlended:
     """
     Sutherland's law with blended low-temperature correction.

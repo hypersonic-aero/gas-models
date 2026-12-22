@@ -12,7 +12,7 @@ from typing import ClassVar
 # --------------------------------------------------
 # PowerLaw: simple power-law viscosity model
 # --------------------------------------------------
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class PowerLaw:
     """
     Simple power-law viscosity model.

@@ -191,6 +191,20 @@ class TestEquilibriumAir:
         with pytest.raises(ValueError):
             equil.sound_speed(-100)
 
+    def test_gamma_nonpositive_cv_raises(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """gamma raises ValueError instead of returning a fallback when cv <= 0"""
+        equil = EquilibriumAir.air()
+
+        # the clamped fits keep cv >= 1.5 R_air, so replace the cp fit with
+        # one below Z: cp/R_air = 1 gives cv = (1 - Z) R_air <= 0
+        def cp_fit_too_low(temp: float, pres: float) -> float:
+            return 1.0
+
+        monkeypatch.setattr("gas_models.thermo.equilibrium._compute_cp_normalized", cp_fit_too_low)
+
+        with pytest.raises(ValueError, match="cv must be positive"):
+            equil.gamma(3000, 101325)
+
     def test_continuity_with_park_at_low_temp(self) -> None:
         """at moderate temperatures, reasonably close to Park"""
         equil = EquilibriumAir.air()

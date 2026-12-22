@@ -1,5 +1,8 @@
 """Transport (viscosity) models."""
 
+# --------------------------------------------------
+# load necessary modules
+# --------------------------------------------------
 from gas_models.transport.core import TransportModel, TransportSpec
 from gas_models.transport.keyes import Keyes
 from gas_models.transport.power_law import PowerLaw
@@ -12,6 +15,9 @@ from gas_models.transport.registry import (
 )
 from gas_models.transport.sutherland import Sutherland, SutherlandBlended, SutherlandLowTemp
 
+# --------------------------------------------------
+# public api
+# --------------------------------------------------
 __all__ = [
     "TransportModel",
     "TransportSpec",

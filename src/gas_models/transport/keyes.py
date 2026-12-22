@@ -13,7 +13,7 @@ from typing import ClassVar
 # --------------------------------------------------
 # Keyes: high-temperature viscosity law
 # --------------------------------------------------
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Keyes:
     """
     Keyes viscosity law for high-temperature flows.

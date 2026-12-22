@@ -26,12 +26,20 @@ from gas_models.constants import R_AIR
 # --------------------------------------------------
 # Characteristic vibrational temperatures [K]
 # From statistical mechanics / spectroscopic data
-THETA_VIB_N2 = 3395.0  # nitrogen
-THETA_VIB_O2 = 2239.0  # oxygen
+
+# nitrogen
+THETA_VIB_N2 = 3395.0
+
+# oxygen
+THETA_VIB_O2 = 2239.0
 
 # Specific gas constants [J/(kg K)]
-R_N2 = 296.8  # R_universal / M_N2
-R_O2 = 259.8  # R_universal / M_O2
+
+# R_universal / M_N2
+R_N2 = 296.8
+
+# R_universal / M_O2
+R_O2 = 259.8
 
 # the gas constant of air, R_AIR (imported above), is R*/M0 of the U.S.
 # Standard Atmosphere, 1976, the value of PerfectGas.air(): with vibration
@@ -65,16 +73,18 @@ def _cv_vib_harmonic(temp: float, theta_vib: float, r_gas: float) -> float:
     # Avoid overflow for very low temperatures
     x = theta_vib / temp
     if x > 50:
-        return 0.0
+        cv_vib = 0.0
+    else:
+        exp_x = math.exp(x)
+        cv_vib = r_gas * x * x * exp_x / ((exp_x - 1) ** 2)
 
-    exp_x = math.exp(x)
-    return r_gas * x * x * exp_x / ((exp_x - 1) ** 2)
+    return cv_vib
 
 
 # --------------------------------------------------
 # ParkAir: high-temperature air model
 # --------------------------------------------------
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ParkAir:
     """
     High-temperature air model with vibrational excitation.
@@ -240,7 +250,8 @@ class ParkAir:
         """
         if temp <= 0:
             raise ValueError(f"Temperature must be positive, got {temp} K")
-        gamma_val = self.gamma(temp, 0.0)  # pres unused
+        # pres unused
+        gamma_val = self.gamma(temp, 0.0)
         return math.sqrt(gamma_val * R_AIR * temp)
 
     # --------------------------------------------------

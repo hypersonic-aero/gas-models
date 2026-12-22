@@ -14,7 +14,7 @@ from gas_models.constants import R_AIR
 # --------------------------------------------------
 # PerfectGas: calorically perfect gas model
 # --------------------------------------------------
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class PerfectGas:
     """
     Calorically perfect gas model.
