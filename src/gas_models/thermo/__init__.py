@@ -11,8 +11,14 @@ Model selection guide:
     - 2000 K < T < 9000 K: EquilibriumAir (dissociation)
 """
 
+# --------------------------------------------------
+# load necessary modules
+# --------------------------------------------------
 from gas_models.thermo.equilibrium import EquilibriumAir
 from gas_models.thermo.park import ParkAir
 from gas_models.thermo.perfect import PerfectGas
 
+# --------------------------------------------------
+# public api
+# --------------------------------------------------
 __all__ = ["PerfectGas", "ParkAir", "EquilibriumAir"]

@@ -8,8 +8,14 @@ Modules:
     - constants: gas constants of air (U.S. Standard Atmosphere, 1976)
 """
 
+# --------------------------------------------------
+# load necessary modules
+# --------------------------------------------------
 from importlib.metadata import PackageNotFoundError, version
 
+# --------------------------------------------------
+# load version
+# --------------------------------------------------
 # read installed package metadata when available
 try:
     __version__ = version("gas-models")
