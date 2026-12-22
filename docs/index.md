@@ -2,13 +2,6 @@
 
 `gas_models` holds thermodynamic and transport models for gases, for compressible-flow calculations.
 
-## Features
-
-- **Thermo models** (`gas_models.thermo`): calorically perfect gas, air with vibrational excitation (Park), and air in chemical equilibrium with dissociation
-- **Transport models** (`gas_models.transport`): viscosity laws (Sutherland and two low-temperature variants, Keyes, power law), created by name and stored as plain data
-- **Registry** (`gas_models.registry`): a gas name gives its thermo and transport model
-- **Constants** (`gas_models.constants`): the gas constants of air of the U.S. Standard Atmosphere, 1976
-
 ## Quick Start
 
 Install the [PyPI package](https://pypi.org/project/gas-models/) (see [Installation](installation.md) for detailed instructions).
