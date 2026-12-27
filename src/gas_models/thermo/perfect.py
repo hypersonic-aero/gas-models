@@ -164,6 +164,38 @@ class PerfectGas:
         """
         return self._r_gas / (self._gamma - 1)
 
+    # sensible enthalpy
+    def enthalpy(self, temp: float, pres: float) -> float:
+        """
+        Sensible specific enthalpy, zero at 0 K.
+
+        Args:
+            temp: Temperature [K]
+            pres: Pressure [Pa] (ignored for perfect gas)
+
+        Returns:
+            Specific enthalpy h = cp temp [J/kg]
+        """
+        if temp <= 0:
+            raise ValueError(f"Temperature must be positive, got {temp} K")
+        return self.cp(temp, pres) * temp
+
+    # temperature from sensible enthalpy
+    def temperature_from_enthalpy(self, enth: float, pres: float) -> float:
+        """
+        Temperature of a given sensible enthalpy (inverse of ``enthalpy``).
+
+        Args:
+            enth: Specific enthalpy [J/kg], zero at 0 K
+            pres: Pressure [Pa] (ignored for perfect gas)
+
+        Returns:
+            Temperature temp = enth / cp [K]
+        """
+        if enth <= 0:
+            raise ValueError(f"Enthalpy must be positive, got {enth} J/kg")
+        return enth / self.cp(0.0, pres)
+
     # --------------------------------------------------
     # methods: thermodynamic calculations
     # --------------------------------------------------

@@ -49,6 +49,11 @@ X_N2 = 0.79
 # mole fraction of O2 in air [-]
 X_O2 = 0.21
 
+# Newton iteration of temperature_from_enthalpy: relative step tolerance and
+# iteration cap (converges in a few iterations; the cap only guards the loop)
+_NEWTON_RTOL = 1e-12
+_NEWTON_MAX_ITER = 50
+
 # the gas constant of air, R_AIR (imported above), is R*/M0 of the U.S.
 # Standard Atmosphere, 1976, the value of PerfectGas.air(): with vibration
 # frozen (low temperature) the model reduces to that perfect gas
@@ -87,6 +92,34 @@ def _cv_vib_harmonic(temp: float, theta_vib: float, r_gas: float) -> float:
         cv_vib = r_gas * x * x * exp_x / ((exp_x - 1) ** 2)
 
     return cv_vib
+
+
+def _vib_energy_harmonic(temp: float, theta_vib: float) -> float:
+    """
+    Vibrational energy of a harmonic oscillator per unit gas constant.
+
+    Args:
+        temp: Temperature [K]
+        theta_vib: Characteristic vibrational temperature [K]
+
+    Returns:
+        e_vib / r_gas = theta_vib / (exp(theta_vib/temp) - 1) [K]
+
+    Notes:
+        The integral of _cv_vib_harmonic / r_gas from 0 K to temp: zero for
+        frozen vibration (temp -> 0), temp - theta_vib/2 for temp >> theta_vib.
+    """
+    if temp <= 0:
+        raise ValueError(f"Temperature must be positive, got {temp} K")
+
+    # avoid overflow for very low temperatures (same cut as _cv_vib_harmonic)
+    x = theta_vib / temp
+    if x > 50:
+        e_vib = 0.0
+    else:
+        e_vib = theta_vib / math.expm1(x)
+
+    return e_vib
 
 
 # --------------------------------------------------
@@ -216,6 +249,83 @@ class ParkAir:
             cp = cv + r_gas (Mayer's relation, valid for ideal gas)
         """
         return self.cv(temp, pres) + R_AIR
+
+    # sensible enthalpy
+    def enthalpy(self, temp: float, pres: float) -> float:
+        """
+        Sensible specific enthalpy, zero at 0 K.
+
+        Args:
+            temp: Temperature [K]
+            pres: Pressure [Pa] (unused, for API compatibility)
+
+        Returns:
+            Specific enthalpy [J/kg]
+
+        Notes:
+            h = 7/2 r_gas temp + r_gas * sum_i X_i theta_i / (exp(theta_i/temp) - 1)
+
+            The integral of cp(temp) from 0 K: translation and rotation give
+            7/2 r_gas temp (cp = cv + r_gas), and each harmonic oscillator
+            contributes r_gas theta_i / (exp(theta_i/temp) - 1) per kilogram
+            of air, weighted by its mole fraction X_i as in cv (Anderson 2006,
+            Eq. (11.61), p. 529: the vibrational energy of a harmonic
+            oscillator, e_vib = (h nu/kT) / (exp(h nu/kT) - 1) R T per unit
+            mass, with theta_v = h nu/k).
+            The datum (h = 0 at 0 K) is that of PerfectGas.enthalpy, so the
+            two models agree while vibration is frozen.
+        """
+        if temp <= 0:
+            raise ValueError(f"Temperature must be positive, got {temp} K")
+
+        # translation and rotation, fully excited
+        enth_trans_rot = 3.5 * R_AIR * temp
+
+        # vibration of N2 and O2, per kilogram of air (mole-fraction weighted)
+        enth_vib = R_AIR * (
+            X_N2 * _vib_energy_harmonic(temp, THETA_VIB_N2)
+            + X_O2 * _vib_energy_harmonic(temp, THETA_VIB_O2)
+        )
+
+        enth = enth_trans_rot + enth_vib
+        return enth
+
+    # temperature from sensible enthalpy
+    def temperature_from_enthalpy(self, enth: float, pres: float) -> float:
+        """
+        Temperature of a given sensible enthalpy (inverse of ``enthalpy``).
+
+        Args:
+            enth: Specific enthalpy [J/kg], zero at 0 K
+            pres: Pressure [Pa] (unused, for API compatibility)
+
+        Returns:
+            Temperature [K]
+
+        Notes:
+            Newton iteration on enthalpy(temp) - enth with dh/dT = cp,
+            started from the frozen-vibration guess enth / (7/2 r_gas). h(T)
+            rises monotonically and is convex, so the iteration converges
+            from that guess, which lies above the solution. Converged to a
+            relative change below 1e-12.
+        """
+        if enth <= 0:
+            raise ValueError(f"Enthalpy must be positive, got {enth} J/kg")
+
+        # start from frozen vibration: an upper bound of the temperature
+        temp = enth / (3.5 * R_AIR)
+
+        # newton iteration on h(T) = enth
+        for _ in range(_NEWTON_MAX_ITER):
+            residual = self.enthalpy(temp, pres) - enth
+            step = residual / self.cp(temp, pres)
+            temp = temp - step
+            if abs(step) <= _NEWTON_RTOL * temp:
+                break
+        else:
+            raise RuntimeError(f"temperature_from_enthalpy did not converge for enth = {enth} J/kg")
+
+        return temp
 
     # specific heat ratio
     def gamma(self, temp: float, pres: float) -> float:

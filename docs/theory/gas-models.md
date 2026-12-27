@@ -35,6 +35,20 @@ c_{v,\text{vib}} = R \left( \frac{\theta_{\text{vib}}}{T} \right)^2 \frac{e^{\th
 
 Use for moderate high-temperature flows (~800–2500 K) where vibrational excitation matters but dissociation has not yet begun.
 
+The sensible enthalpy (zero at 0 K) is the integral of \(c_p\), with the
+vibrational energy of a harmonic oscillator per unit mass (Anderson 2006,
+Eq. 11.61, p. 529):
+
+\[
+h(T) = \tfrac{7}{2} R T + R \sum_i X_i \frac{\theta_{\text{vib},i}}{e^{\theta_{\text{vib},i}/T} - 1}
+\]
+
+`ParkAir.enthalpy(temp, pres)` evaluates it and `ParkAir.temperature_from_enthalpy(enth, pres)`
+inverts it (Newton on \(h(T)\) with \(dh/dT = c_p\)). `PerfectGas` has the same two methods
+(\(h = c_p T\)), so a caller can switch models without changing its code. Dissociation is
+not included: at 1 atm O₂ begins to dissociate near 2000 K (Anderson 2006, Fig. 9.12, p. 459),
+and the model is not valid above that.
+
 ## Equilibrium Air
 
 Tannehill curve fits for air in chemical equilibrium, accounting for:
